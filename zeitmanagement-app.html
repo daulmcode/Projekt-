@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZeitManager – Berufliche Aufgaben</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --danger: #dc2626;
+    --border: #e5e7eb;
+    --hoch: #dc2626;
+    --mittel: #d97706;
+    --niedrig: #16a34a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 { font-size: 1.75rem; font-weight: 700; }
+  header p { color: var(--muted); margin-top: 4px; font-size: 0.95rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 20px;
+  }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .form-row input[type="text"] { flex: 1 1 240px; }
+  input, select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #fff;
+    color: var(--text);
+  }
+  input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+  button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--primary);
+    color: #fff;
+  }
+  button:hover { background: var(--primary-hover); }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar select { min-width: 140px; }
+  .stats { margin-left: auto; color: var(--muted); font-size: 0.9rem; }
+  ul.task-list { list-style: none; }
+  .task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .task:last-child { border-bottom: none; }
+  .task.done .task-title { text-decoration: line-through; color: var(--muted); }
+  .task input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+  .task-main { flex: 1; min-width: 0; }
+  .task-title { font-weight: 500; word-break: break-word; }
+  .task-meta { display: flex; gap: 10px; margin-top: 3px; font-size: 0.8rem; flex-wrap: wrap; }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+    color: #fff;
+    font-size: 0.72rem;
+  }
+  .badge.hoch { background: var(--hoch); }
+  .badge.mittel { background: var(--mittel); }
+  .badge.niedrig { background: var(--niedrig); }
+  .due { color: var(--muted); }
+  .due.overdue { color: var(--danger); font-weight: 600; }
+  .task-actions { display: flex; gap: 6px; }
+  .task-actions button { padding: 6px 10px; font-size: 0.8rem; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: #f3f4f6; color: var(--text); }
+  .btn-danger-ghost { background: transparent; color: var(--danger); border: 1px solid var(--border); }
+  .btn-danger-ghost:hover { background: #fee2e2; }
+  .empty { text-align: center; color: var(--muted); padding: 32px 0; }
+  .edit-form { display: flex; gap: 8px; flex: 1; flex-wrap: wrap; }
+  .edit-form input[type="text"] { flex: 1 1 160px; }
+  footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 12px; }
+  @media (max-width: 520px) {
+    .stats { margin-left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>📋 ZeitManager</h1>
+    <p>Zeitmanagement für berufliche Aufgaben</p>
+  </header>
+
+  <section class="card">
+    <form id="taskForm" class="form-row">
+      <input type="text" id="titleInput" placeholder="Neue Aufgabe …" required maxlength="200" aria-label="Aufgabenbezeichnung">
+      <select id="priorityInput" aria-label="Priorität">
+        <option value="hoch">Hoch</option>
+        <option value="mittel" selected>Mittel</option>
+        <option value="niedrig">Niedrig</option>
+      </select>
+      <input type="date" id="dueInput" aria-label="Fälligkeitsdatum">
+      <button type="submit">+ Hinzufügen</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <select id="filterPriority" aria-label="Nach Priorität filtern">
+        <option value="alle">Alle Prioritäten</option>
+        <option value="hoch">Nur Hoch</option>
+        <option value="mittel">Nur Mittel</option>
+        <option value="niedrig">Nur Niedrig</option>
+      </select>
+      <select id="filterStatus" aria-label="Nach Status filtern">
+        <option value="offen">Offene Aufgaben</option>
+        <option value="erledigt">Erledigte Aufgaben</option>
+        <option value="alle">Alle Aufgaben</option>
+      </select>
+      <select id="sortSelect" aria-label="Sortierung">
+        <option value="prioritaet">Sortieren: Priorität</option>
+        <option value="faellig">Sortieren: Fälligkeit</option>
+        <option value="neu">Sortieren: Neueste zuerst</option>
+      </select>
+      <span class="stats" id="stats"></span>
+    </div>
+    <ul class="task-list" id="taskList"></ul>
+    <div class="empty" id="emptyHint" hidden>Noch keine Aufgaben – leg oben deine erste an.</div>
+  </section>
+
+  <footer>Daten werden lokal im Browser gespeichert (localStorage). Keine Übertragung an Server.</footer>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "zeitmanager.aufgaben.v1";
+  const PRIORITAETEN = { hoch: 0, mittel: 1, niedrig: 2 };
+  const PRIORITAET_LABEL = { hoch: "Hoch", mittel: "Mittel", niedrig: "Niedrig" };
+
+  let aufgaben = laden();
+  let bearbeiteId = null;
+
+  const els = {
+    form: document.getElementById("taskForm"),
+    title: document.getElementById("titleInput"),
+    priority: document.getElementById("priorityInput"),
+    due: document.getElementById("dueInput"),
+    filterPriority: document.getElementById("filterPriority"),
+    filterStatus: document.getElementById("filterStatus"),
+    sort: document.getElementById("sortSelect"),
+    list: document.getElementById("taskList"),
+    empty: document.getElementById("emptyHint"),
+    stats: document.getElementById("stats")
+  };
+
+  function laden() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const daten = raw ? JSON.parse(raw) : [];
+      return Array.isArray(daten) ? daten : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function speichern() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(aufgaben));
+  }
+
+  function heute() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const t = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + t;
+  }
+
+  function formatDatum(iso) {
+    const [j, m, t] = iso.split("-");
+    return t + "." + m + "." + j;
+  }
+
+  function istUeberfaellig(aufgabe) {
+    return !aufgabe.erledigt && aufgabe.faellig && aufgabe.faellig < heute();
+  }
+
+  function sichtbar() {
+    let liste = aufgaben.slice();
+    const prio = els.filterPriority.value;
+    const status = els.filterStatus.value;
+
+    if (prio !== "alle") liste = liste.filter(a => a.prioritaet === prio);
+    if (status === "offen") liste = liste.filter(a => !a.erledigt);
+    if (status === "erledigt") liste = liste.filter(a => a.erledigt);
+
+    if (els.sort.value === "prioritaet") {
+      liste.sort((a, b) =>
+        PRIORITAETEN[a.prioritaet] - PRIORITAETEN[b.prioritaet] ||
+        (a.faellig || "9999").localeCompare(b.faellig || "9999")
+      );
+    } else if (els.sort.value === "faellig") {
+      liste.sort((a, b) => (a.faellig || "9999").localeCompare(b.faellig || "9999"));
+    } else {
+      liste.sort((a, b) => b.erstellt - a.erstellt);
+    }
+    return liste;
+  }
+
+  function render() {
+    const liste = sichtbar();
+    els.list.innerHTML = "";
+    els.empty.hidden = liste.length > 0;
+
+    const offen = aufgaben.filter(a => !a.erledigt).length;
+    const gesamt = aufgaben.length;
+    els.stats.textContent = offen + " offen · " + gesamt + " insgesamt";
+
+    liste.forEach(function (aufgabe) {
+      els.list.appendChild(aufgabeZeile(aufgabe));
+    });
+  }
+
+  function aufgabeZeile(aufgabe) {
+    const li = document.createElement("li");
+    li.className = "task" + (aufgabe.erledigt ? " done" : "");
+
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = aufgabe.erledigt;
+    check.setAttribute("aria-label", "Als erledigt markieren");
+    check.addEventListener("change", function () {
+      aufgabe.erledigt = check.checked;
+      speichern();
+      render();
+    });
+
+    const main = document.createElement("div");
+    main.className = "task-main";
+
+    const title = document.createElement("div");
+    title.className = "task-title";
+    title.textContent = aufgabe.titel;
+    main.appendChild(title);
+
+    const meta = document.createElement("div");
+    meta.className = "task-meta";
+
+    const badge = document.createElement("span");
+    badge.className = "badge " + aufgabe.prioritaet;
+    badge.textContent = PRIORITAET_LABEL[aufgabe.prioritaet];
+    meta.appendChild(badge);
+
+    if (aufgabe.faellig) {
+      const due = document.createElement("span");
+      due.className = "due" + (istUeberfaellig(aufgabe) ? " overdue" : "");
+      due.textContent = istUeberfaellig(aufgabe)
+        ? "Überfällig seit " + formatDatum(aufgabe.faellig)
+        : "Fällig: " + formatDatum(aufgabe.faellig);
+      meta.appendChild(due);
+    }
+
+    main.appendChild(meta);
+
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+
+    if (bearbeiteId === aufgabe.id) {
+      li.classList.add("editing");
+      main.style.display = "none";
+      actions.style.display = "none";
+
+      const form = document.createElement("form");
+      form.className = "edit-form";
+
+      const titelInput = document.createElement("input");
+      titelInput.type = "text";
+      titelInput.value = aufgabe.titel;
+      titelInput.maxLength = 200;
+      titelInput.required = true;
+
+      const prioSelect = document.createElement("select");
+      ["hoch", "mittel", "niedrig"].forEach(function (p) {
+        const opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = PRIORITAET_LABEL[p];
+        if (p === aufgabe.prioritaet) opt.selected = true;
+        prioSelect.appendChild(opt);
+      });
+
+      const dueInput = document.createElement("input");
+      dueInput.type = "date";
+      dueInput.value = aufgabe.faellig || "";
+
+      const save = document.createElement("button");
+      save.type = "submit";
+      save.textContent = "Speichern";
+
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "btn-ghost";
+      cancel.textContent = "Abbrechen";
+      cancel.addEventListener("click", function () {
+        bearbeiteId = null;
+        render();
+      });
+
+      form.appendChild(titelInput);
+      form.appendChild(prioSelect);
+      form.appendChild(dueInput);
+      form.appendChild(save);
+      form.appendChild(cancel);
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        aufgabe.titel = titelInput.value.trim();
+        aufgabe.prioritaet = prioSelect.value;
+        aufgabe.faellig = dueInput.value || null;
+        bearbeiteId = null;
+        speichern();
+        render();
+      });
+
+      li.appendChild(form);
+      titelInput.focus();
+      return li;
+    }
+
+    const editBtn = document.createElement("button");
+    editBtn.className = "btn-ghost";
+    editBtn.textContent = "Bearbeiten";
+    editBtn.addEventListener("click", function () {
+      bearbeiteId = aufgabe.id;
+      render();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "btn-danger-ghost";
+    delBtn.textContent = "Löschen";
+    delBtn.addEventListener("click", function () {
+      aufgaben = aufgaben.filter(a => a.id !== aufgabe.id);
+      speichern();
+      render();
+    });
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+    li.appendChild(check);
+    li.appendChild(main);
+    li.appendChild(actions);
+    return li;
+  }
+
+  els.form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const titel = els.title.value.trim();
+    if (!titel) return;
+    aufgaben.push({
+      id: Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+      titel: titel,
+      prioritaet: els.priority.value,
+      faellig: els.due.value || null,
+      erledigt: false,
+      erstellt: Date.now()
+    });
+    els.title.value = "";
+    els.due.value = "";
+    els.priority.value = "mittel";
+    speichern();
+    render();
+  });
+
+  els.filterPriority.addEventListener("change", render);
+  els.filterStatus.addEventListener("change", render);
+  els.sort.addEventListener("change", render);
+
+  render();
+})();
+</script>
+</body>
+</html>
