@@ -6,8 +6,12 @@
     <string name="no_device_found">Kein Sensor gefunden. Band tragen und erneut scannen.</string>
     <string name="connected_to">Verbunden: %1$s</string>
     <string name="disconnected">Nicht verbunden</string>
-    <string name="hrv_pending">HRV (RMSSD): sammle Daten …</string>
-    <string name="hrv_value">HRV (RMSSD): %1$.1f ms</string>
+    <string name="bpm_title">Herzfrequenz</string>
+    <string name="hrv_label">HRV (RMSSD)</string>
+    <string name="heart_symbol">❤</string>
+    <string name="device_header">Gefundene Geräte</string>
+    <string name="hrv_pending">wird berechnet …</string>
+    <string name="hrv_value">%1$.1f ms</string>
     <string name="scan_button">Scannen &amp; verbinden</string>
     <string name="start_recording">Aufnahme starten</string>
     <string name="stop_recording">Aufnahme stoppen</string>
