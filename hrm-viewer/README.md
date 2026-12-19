@@ -7,8 +7,10 @@ Bluetooth-LE-Herzfrequenz-Sensors) per Smartphone.
 
 - **Live-Herzfrequenz**: großer BPM-Wert in Echtzeit
 - **HRV**: RMSSD über die letzten 120 RR-Intervalle
-- **CSV-Aufzeichnung**: Zeitstempel, BPM, RR-Intervalle, RMSSD – Dateien liegen unter
-  `Android/data/com.daulmcode.hrmviewer/files/` auf dem Handy
+- **CSV-Aufzeichnung**: Zeitstempel, BPM, RR-Intervalle, RMSSD – Dateien liegen im
+  **Downloads-Ordner** des Handys im Unterordner `HRM Viewer`
+  (`Download/HRM Viewer/hrm_<Datum_Uhrzeit>.csv`), am PC per USB unter
+  `Interner Speicher → Download → HRM Viewer`
 
 ## Bauen & Installieren
 
