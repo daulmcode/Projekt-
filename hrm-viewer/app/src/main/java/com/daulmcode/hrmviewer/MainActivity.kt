@@ -122,7 +122,16 @@ class MainActivity : AppCompatActivity() {
         val logger = csvLogger
         if (logger == null) {
             val newLogger = CsvLogger(this)
-            val path = newLogger.start()
+            val path = try {
+                newLogger.start()
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this,
+                    getString(R.string.recording_failed, e.message ?: ""),
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
             csvLogger = newLogger
             recordButton.text = getString(R.string.stop_recording)
             Toast.makeText(this, getString(R.string.recording_to, path), Toast.LENGTH_LONG).show()
@@ -134,12 +143,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun requiredPermissions(): Array<String> =
+    private fun requiredPermissions(): Array<String> {
+        val permissions = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+            permissions += Manifest.permission.BLUETOOTH_SCAN
+            permissions += Manifest.permission.BLUETOOTH_CONNECT
         } else {
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            permissions += Manifest.permission.ACCESS_FINE_LOCATION
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                permissions += Manifest.permission.WRITE_EXTERNAL_STORAGE
+            }
         }
+        return permissions.toTypedArray()
+    }
 
     private fun hasPermissions(): Boolean =
         requiredPermissions().all {
